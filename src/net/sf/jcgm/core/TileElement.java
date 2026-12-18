@@ -85,10 +85,16 @@ abstract class TileElement extends Command {
 
 				ByteBuffer buffer = readBytes();
 
-				ByteArrayInputStream input = new ByteArrayInputStream(buffer.array());
-				ImageInputStream imageInputStream = ImageIO.createImageInputStream(input);
-				reader.setInput(imageInputStream);
-				this.bufferedImage = reader.read(0);
+				try (ByteArrayInputStream input = new ByteArrayInputStream(buffer.array());
+						ImageInputStream imageInputStream = ImageIO.createImageInputStream(input)) {
+					reader.setInput(imageInputStream);
+					this.bufferedImage = reader.read(0);
+					if (this.compressionType == CompressionType.BASELINE_JPEG) {
+						this.bufferedImage = new OriginalJpegImage(this.bufferedImage, buffer.array());
+					}
+				} finally {
+					reader.dispose();
+				}
 			}
 		} else {
 			switch (this.compressionType) {
